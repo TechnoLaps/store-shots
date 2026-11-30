@@ -1,0 +1,14 @@
+{
+  "baseUrl": "http://localhost:8081",
+  "outDir": "store/screenshots",
+  "device": "phone",
+  "colorScheme": "dark",
+  "languages": ["en-US", "ar"],
+  "settleMs": 2500,
+  "shots": [
+    { "name": "01-home", "path": "/" },
+    { "name": "02-list", "path": "/list", "waitForText": "Items" },
+    { "name": "03-details", "path": "/details?id=1" },
+    { "name": "04-settings", "path": "/settings" }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "baseUrl": "http://localhost:8081",
+  "outDir": "store/screenshots-ios",
+  "viewport": { "width": 430, "height": 932, "deviceScaleFactor": 3 },
+  "colorScheme": "light",
+  "languages": ["en-US"],
+  "shots": [
+    { "name": "01-home", "path": "/" },
+    { "name": "02-details", "path": "/details" }
+  ]
+}

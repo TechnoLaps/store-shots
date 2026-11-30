@@ -1,0 +1,28 @@
+{
+  "baseUrl": "http://localhost:8082",
+  "outDir": "store/screenshots",
+  "device": "phone",
+  "colorScheme": "dark",
+  "languages": ["ar", "en-US"],
+  "disableWebSecurity": true,
+  "settleMs": 2500,
+  "localStorage": {
+    "*": {
+      "my-app-settings": {
+        "version": 2,
+        "state": { "theme": "dark", "onboardingDone": true, "favorites": ["USD", "EUR"] }
+      }
+    },
+    "ar": {
+      "my-app-settings": {
+        "version": 2,
+        "state": { "lang": "ar", "theme": "dark", "onboardingDone": true, "favorites": ["USD", "EUR"] }
+      }
+    }
+  },
+  "shots": [
+    { "name": "01-home", "path": "/" },
+    { "name": "02-chart", "path": "/chart/USD", "waitForText": "USD" },
+    { "name": "03-tab", "path": "/market?tab=crypto" }
+  ]
+}

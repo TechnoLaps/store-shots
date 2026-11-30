@@ -1,0 +1,13 @@
+{
+  "baseUrl": "http://localhost:3000",
+  "outDir": "store/screenshots",
+  "device": "phone",
+  "colorScheme": "light",
+  "languages": ["en-US"],
+  "waitUntil": "networkidle2",
+  "shots": [
+    { "name": "01-landing", "path": "/", "waitFor": "main" },
+    { "name": "02-pricing", "path": "/pricing", "fullPage": false },
+    { "name": "03-whole-page", "path": "/about", "fullPage": true }
+  ]
+}

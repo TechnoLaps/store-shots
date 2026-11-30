@@ -1,0 +1,41 @@
+{
+  "name": "store-shots",
+  "version": "1.0.0",
+  "description": "Capture store-ready app screenshots (phone and tablet, any number of languages) from any app that runs in a browser, using your installed Chrome.",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "store-shots": "bin/store-shots.mjs"
+  },
+  "exports": {
+    ".": "./src/capture.mjs",
+    "./config": "./src/config.mjs"
+  },
+  "files": [
+    "bin",
+    "src",
+    "examples",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test test/config.test.mjs test/e2e.test.mjs",
+    "start": "node bin/store-shots.mjs"
+  },
+  "keywords": [
+    "screenshots",
+    "app-store",
+    "google-play",
+    "play-store",
+    "puppeteer",
+    "expo",
+    "react-native-web",
+    "localization"
+  ],
+  "dependencies": {
+    "puppeteer-core": "^24.0.0"
+  }
+}
