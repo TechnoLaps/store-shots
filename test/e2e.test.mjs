@@ -50,10 +50,19 @@ before(async () => {
     res.end(req.url === '/long' ? PAGE('<div style="height:3000px">tall</div>') : PAGE());
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  // Don't let the fixture server keep the process alive. Root-level `after` hooks aren't reliable on
+  // every Node version (on 20.5 the test run never exited and hung `npm publish` via prepublishOnly).
+  // Chrome and the child processes keep the loop alive for as long as a test actually needs it.
+  server.unref();
   base = `http://127.0.0.1:${server.address().port}`;
 });
 
-after(() => server?.close());
+after(() => {
+  // Chrome keeps idle connections to the fixture server open; close them explicitly or the
+  // test process never exits on some Node versions (seen on Node 20.5), which hangs `npm publish`.
+  server?.closeAllConnections?.();
+  server?.close();
+});
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'store-shots-test-'));
 const pngSize = (file) => {
