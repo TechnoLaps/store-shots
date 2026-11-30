@@ -35,15 +35,15 @@ store-shots.config.json  ──►  headless Chrome (phone viewport, your langua
 
 ```bash
 # global command
-npm install -g github:<your-user>/store-shots
+npm install -g github:TechnoLaps/store-shots
 store-shots --help
 
 # or per project
-npm install -D github:<your-user>/store-shots
+npm install -D github:TechnoLaps/store-shots
 npx store-shots --help
 
 # or from a clone
-git clone https://github.com/<your-user>/store-shots && cd store-shots && npm install
+git clone https://github.com/TechnoLaps/store-shots && cd store-shots && npm install
 node bin/store-shots.mjs --help        # or `npm link` to get the `store-shots` command
 ```
 

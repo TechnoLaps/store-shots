@@ -4,6 +4,14 @@
   "description": "Capture store-ready app screenshots (phone and tablet, any number of languages) from any app that runs in a browser, using your installed Chrome.",
   "type": "module",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TechnoLaps/store-shots.git"
+  },
+  "bugs": {
+    "url": "https://github.com/TechnoLaps/store-shots/issues"
+  },
+  "homepage": "https://github.com/TechnoLaps/store-shots#readme",
   "bin": {
     "store-shots": "bin/store-shots.mjs"
   },
@@ -23,7 +31,8 @@
   },
   "scripts": {
     "test": "node --test test/config.test.mjs test/e2e.test.mjs",
-    "start": "node bin/store-shots.mjs"
+    "start": "node bin/store-shots.mjs",
+    "prepublishOnly": "npm test"
   },
   "keywords": [
     "screenshots",
