@@ -34,7 +34,12 @@ store-shots.config.json  ──►  headless Chrome (phone viewport, your langua
 ## Install
 
 ```bash
-# global command
+# from npm
+npm install -g store-shots          # global command
+npm install -D store-shots          # or per project, then run: npx store-shots
+npx store-shots init                # or no install at all
+
+# from GitHub instead
 npm install -g github:TechnoLaps/store-shots
 store-shots --help
 
