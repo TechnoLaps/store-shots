@@ -38,7 +38,7 @@ const APP = `<!doctype html><meta charset="utf-8"><meta name="viewport" content=
   const ar = navigator.language.startsWith('ar');
   const root = document.getElementById('root');
   const screens = {
-    signin: () => '<h2>Welcome</h2><input aria-label="Email" value="old@example.com"><div role="button" id="go" style="padding:12px">Sign in</div>',
+    signin: () => '<h2>Welcome</h2><input aria-label="Email" value="old@example.com" onblur="report({ event: &quot;blur&quot; })"><div role="button" id="go" style="padding:12px">Sign in</div>',
     home: () => '<h2>Home</h2><div role="button" id="settings" style="padding:12px">' + (ar ? 'الإعدادات' : 'Settings') + '</div><div aria-label="Open menu" role="button" style="padding:12px">&#9776;</div>',
     settings: () => '<div id="list" style="height:700px;overflow:auto"><div style="height:2500px">Top of the list</div><div>Bottom item</div></div>',
   };
@@ -183,6 +183,12 @@ test('reload flow (default): each shot starts from the seeded state; a missing e
   await capture(config);
   await waitForBeacons();
   assert.deepEqual(seen.filter((s) => s.event === 'load').map((s) => s.visits), [1, 1], '...but storage is re-seeded on every load');
+
+  // The field typed into is blurred before the screenshot (no focus ring or caret), unless keepFocus is set.
+  seen.length = 0;
+  await capture(resolveConfig({ baseUrl: base, startPath: '/app', settleMs: 0, waitUntil: 'load', shots: [{ name: 'typed', steps: [{ type: { label: 'Email', value: 'x' } }] }] }, { configDir: dir }));
+  await waitForBeacons();
+  assert.ok(seen.some((s) => s.event === 'blur'), 'the focused field was blurred');
 
   const failing = resolveConfig({ baseUrl: base, startPath: '/app', settleMs: 0, waitUntil: 'load', shots: [{ name: 'x', steps: [{ click: { text: 'Nope' }, timeoutMs: 800 }] }] }, { configDir: dir });
   await assert.rejects(capture(failing), /shot "x".*step 1 \(click text "Nope"\).*no visible element with text "Nope"/s);

@@ -222,6 +222,8 @@ export async function capture(config, { log = () => {}, executablePath } = {}) {
             log(`ran ${tag}/${shot.name} (not saved)`);
             continue;
           }
+          // A field that was just typed into or clicked keeps a focus ring and caret; nobody wants those in a store image.
+          if (!shot.keepFocus) await page.evaluate(() => document.activeElement?.blur?.());
           await sleep(shot.settleMs);
           const file = path.join(run.dir, `${shot.name}.png`);
           const buffer = await page.screenshot({ path: file, fullPage: shot.fullPage });

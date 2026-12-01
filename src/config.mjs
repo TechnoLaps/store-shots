@@ -316,6 +316,7 @@ export function resolveConfig(raw, options = {}) {
       waitFor: s.waitFor ?? null,
       waitForText,
       fullPage: s.fullPage === true,
+      keepFocus: s.keepFocus === true,
       caption,
       frame: shotFrame,
       capture: true,
