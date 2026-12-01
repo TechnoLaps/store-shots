@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
-import { capture } from '../src/capture.mjs';
+import { capture, describePlan } from '../src/capture.mjs';
 import { ConfigError, readConfigFile, resolveConfig } from '../src/config.mjs';
 
 const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
@@ -17,8 +17,10 @@ Usage
 Options
   --base <url>        override "baseUrl" (e.g. http://localhost:8082)
   --lang <a,b>        only these languages (comma-separated), e.g. ar or en-US,ar
+  --theme <a,b>       only these themes (light, dark); also turns on the <lang>/<theme>/ folders
   --only <a,b>        only these shots (by name), e.g. 01-home,04-gold
   --out <dir>         override "outDir"
+  --list              print what would be captured (urls, steps, output files) and exit
   -h, --help          show this help
   -v, --version       show the version
 
@@ -48,10 +50,11 @@ function fail(message) {
 
 function parseArgs(argv) {
   const out = { positional: [], flags: {} };
-  const valued = new Set(['base', 'lang', 'only', 'out']);
+  const valued = new Set(['base', 'lang', 'theme', 'only', 'out']);
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '-h' || arg === '--help') out.flags.help = true;
+    else if (arg === '--list') out.flags.list = true;
     else if (arg === '-v' || arg === '--version') out.flags.version = true;
     else if (arg.startsWith('--')) {
       const name = arg.slice(2);
@@ -89,13 +92,17 @@ async function main() {
     configDir: path.dirname(configPath),
     base: flags.base,
     languages: list(flags.lang),
+    themes: list(flags.theme),
     out: flags.out ? path.resolve(flags.out) : undefined,
     only: list(flags.only),
   });
   for (const warning of config.warnings) console.warn(`warning: ${warning}`);
 
+  if (flags.list) return console.log(describePlan(config));
+
   const result = await capture(config, { log: console.log });
   console.log(`${result.files.length} screenshot${result.files.length === 1 ? '' : 's'} (${result.size.width}x${result.size.height}) -> ${result.outDir}`);
+  if (result.framed.length) console.log(`${result.framed.length} framed image${result.framed.length === 1 ? '' : 's'} -> ${config.framedOutDir}`);
 }
 
 main().catch((error) => {

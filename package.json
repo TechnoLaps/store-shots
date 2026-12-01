@@ -1,6 +1,6 @@
 {
   "name": "store-shots",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Capture store-ready app screenshots (phone and tablet, any number of languages) from any app that runs in a browser, using your installed Chrome.",
   "type": "module",
   "license": "MIT",
@@ -30,7 +30,7 @@
     "node": ">=18"
   },
   "scripts": {
-    "test": "node --test test/config.test.mjs test/e2e.test.mjs",
+    "test": "node --test test/config.test.mjs test/features.test.mjs test/e2e.test.mjs test/steps.e2e.test.mjs",
     "start": "node bin/store-shots.mjs",
     "prepublishOnly": "npm test"
   },

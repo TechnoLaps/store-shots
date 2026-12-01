@@ -4,7 +4,7 @@
 
 Publishing a mobile app means 2–8 good screenshots *per language*, and every UI change means redoing them all. Taking them by hand on a phone leaves you with battery icons, notifications, mismatched data and a lot of repetition.
 
-`store-shots` opens your app in your own Chrome, emulates a phone (or tablet), visits each screen by URL, and saves clean PNGs for every language you list. Anything that renders in a browser works: Expo / React Native Web, React, Vue, Next.js, Flutter web, plain HTML.
+`store-shots` opens your app in your own Chrome, emulates a phone (or tablet), reaches each screen by URL or by tapping through it, and saves clean PNGs for every language and theme you list, optionally framed with a caption for the store listing. Anything that renders in a browser works: Expo / React Native Web, React, Vue, Next.js, Flutter web, plain HTML.
 
 ```text
 store-shots.config.json  ──►  headless Chrome (phone viewport, your language,
@@ -19,11 +19,13 @@ store-shots.config.json  ──►  headless Chrome (phone viewport, your langua
 
 - **Right sizes out of the box.** The default is 1080 × 2160 PNG. Presets for 7" and 10" tablets, or any custom viewport (an iPhone example is included).
 - **Languages done properly.** Per language it sets the `Accept-Language` header, `navigator.language` and the browser UI language, so apps that localise themselves switch automatically. Each language gets its own folder and its own throwaway browser profile.
-- **Dark or light** via `prefers-color-scheme`.
+- **Dark and light in one run.** `"themes": ["light", "dark"]` captures both, each into its own folder, setting `prefers-color-scheme` and, through `{theme}` placeholders, your app's own theme setting.
+- **Apps without URLs.** `steps` tap, type, press keys and scroll through apps whose screens switch on in-app state (Expo / React Native Web). `"flow": "continuous"` keeps one page open across shots, so sign-in and app state carry over.
+- **Captions and frames (optional).** Put each screenshot on a background with a caption per language (right to left for Arabic, Hebrew, Persian…), with an optional device bezel, at Google Play's phone size (1080 × 1920) or as the feature graphic (1024 × 500). Chrome renders them itself, so there are no image libraries to install.
 - **Seeded app state.** Put values into `localStorage` before the page starts, to pick a theme, skip onboarding or load demo data, with no changes to your app.
 - **Reliable waiting.** Wait for network idle, for a CSS selector, for some text to appear, and/or a fixed delay.
 - **Full-page captures** when you want the whole scroll height.
-- **Recapture just what changed** with `--only` and `--lang`.
+- **Recapture just what changed** with `--only`, `--lang` and `--theme`; preview the whole plan with `--list`.
 - **No browser download.** It uses the Chrome, Chromium or Edge you already have (via `puppeteer-core`).
 
 ## Requirements
@@ -58,13 +60,13 @@ node bin/store-shots.mjs --help        # or `npm link` to get the `store-shots` 
    ```bash
    store-shots init            # writes store-shots.config.json
    ```
-2. **Edit it.** Set `baseUrl` to where your app runs, and list the screens in `shots`. Every shot is a URL path, so give your screens deep links (`/gold`, `/details?id=1`, `/market?tab=crypto`).
+2. **Edit it.** Set `baseUrl` to where your app runs, and list the screens in `shots`, each by URL path (`/gold`, `/details?id=1`) or, for screens without a URL, by `steps` that tap their way there (see [Steps](#steps-tap-through-apps-without-urls)).
 3. **Start your app's web build**, for example `npx expo start --web --port 8081` or `npm run dev`.
 4. **Run it:**
    ```bash
    store-shots
    ```
-5. **Check the results** in `screenshots/<language>/<name>.png`, then upload them to the Play Console / App Store Connect.
+5. **Check the results** in `screenshots/<language>/<name>.png` (`screenshots/<language>/<theme>/` with `themes`), then upload them to the Play Console / App Store Connect.
 
 A minimal config:
 
@@ -88,16 +90,21 @@ All keys are optional except `shots`. Paths such as `outDir` are relative to the
 | Key | Default | What it does |
 |---|---|---|
 | `baseUrl` | `http://localhost:8081` | Where the app is served. Each shot's `path` is appended to it. |
-| `outDir` | `screenshots` | Output folder. Files go to `<outDir>/<language>/<name>.png`. |
+| `outDir` | `screenshots` | Output folder. Files go to `<outDir>/<language>/<name>.png`, or `<outDir>/<language>/<theme>/<name>.png` when `themes` is set. |
 | `device` | `phone` | Size preset: `phone` (360×720 @3 = **1080×2160**), `tablet7` (600×960 @2 = 1200×1920), `tablet10` (800×1280 @2 = 1600×2560). |
 | `viewport` | from `device` | `{ "width", "height", "deviceScaleFactor" }`. Anything you give overrides the preset. Output pixels = size × scale. |
 | `mobile` | `true` | Mobile emulation (touch, mobile user agent behaviour). Set `false` to capture desktop-style pages. |
-| `colorScheme` | none | `"dark"` or `"light"`. Sets `prefers-color-scheme`. |
+| `colorScheme` | none | `"dark"` or `"light"`. Sets `prefers-color-scheme` for the whole run. |
+| `themes` | none | e.g. `["light", "dark"]`: one run per language *and* theme, each in `<language>/<theme>/`. Use instead of `colorScheme`. See [Themes](#themes). |
+| `flow` | `reload` | `reload`: every shot loads its page fresh. `continuous`: one page for all shots of a language/theme; shots without `path` carry on where the previous one stopped. See [Steps](#steps-tap-through-apps-without-urls). |
+| `startPath` | `/` | Where a shot without `path` starts (in `reload` flow: every such shot; in `continuous` flow: the first one). |
+| `stepDelayMs` | `250` | Pause after every step, so transitions can start. |
 | `languages` | `["en-US"]` | One run and one folder per language code. |
 | `settleMs` | `2500` | Extra wait after the page has loaded, for charts and animations to finish. |
 | `timeoutMs` | `120000` | How long to wait for a page load or a `waitFor` condition. |
-| `waitUntil` | `networkidle0` | When a page counts as loaded: `load`, `domcontentloaded`, `networkidle0` or `networkidle2`. |
-| `localStorage` | none | `{ "*": { … }, "ar": { … } }`: values set before the page runs. `"*"` applies to every language; a language key overrides it. Non-string values are stored as JSON. |
+| `waitUntil` | `networkidle0` | When a page counts as loaded: `load`, `domcontentloaded`, `networkidle0` or `networkidle2`. See [Waiting](#waiting-networkidle-or-load). |
+| `localStorage` | none | `{ "*": { … }, "dark": { … }, "ar": { … } }`: values set before the page runs. Merged in that order: `"*"`, then the theme, then the language. Non-string values are stored as JSON. `{lang}` and `{theme}` in keys or values are replaced. |
+| `frame` | off | Captions and device frames, see [Captions and frames](#captions-and-frames). |
 | `disableWebSecurity` | `false` | Ignore CORS in the throwaway browser. Only for your own dev server (see Recipes). |
 | `browserPath` | auto | Path to a Chrome/Chromium/Edge executable. The `CHROME_PATH` environment variable takes priority. |
 | `browserArgs` | `[]` | Extra Chrome flags, e.g. `["--no-sandbox"]` in Docker/CI. |
@@ -107,11 +114,103 @@ Each entry in `shots`:
 | Key | Required | What it does |
 |---|---|---|
 | `name` | yes | File name without extension. Letters, numbers, `.`, `_`, `-`. Must be unique. |
-| `path` | yes | URL path (`/gold`, `/x?tab=2`) added to `baseUrl`, or a full `https://…` URL. |
+| `path` | yes, unless the shot has `steps` or `flow` is `continuous` | URL path (`/gold`, `/x?tab=2`) added to `baseUrl`, or a full `https://…` URL. `{lang}` / `{theme}` are replaced. |
+| `steps` | no | Actions to run before the screenshot, see [Steps](#steps-tap-through-apps-without-urls). |
+| `caption` | no | Caption for the framed image: a string, or `{ "en-US": "…", "ar": "…", "*": "…" }`. Needs `frame`. |
+| `frame` | no | `false` skips framing this shot; an object overrides keys of the top-level `frame` (e.g. `{ "size": "featureGraphic" }`). |
 | `waitFor` | no | CSS selector that must be visible before the screenshot. |
-| `waitForText` | no | Text that must appear on the page before the screenshot. Handy for apps with no stable selectors. |
+| `waitForText` | no | Text that must appear on the page before the screenshot. Handy for apps with no stable selectors. May be per language. |
 | `fullPage` | no | `true` captures the whole scroll height instead of one screen. |
 | `settleMs`, `timeoutMs`, `waitUntil` | no | Per-shot overrides of the global values. |
+
+## Steps: tap through apps without URLs
+
+Many apps (Expo / React Native Web builds especially) switch screens on taps and keep everything in memory, so there is no URL to visit. Give such shots `steps`:
+
+```json
+{
+  "flow": "continuous",
+  "languages": ["en-US", "ar"],
+  "shots": [
+    { "name": "01-home", "waitForText": "Home" },
+    { "name": "02-settings", "steps": [
+      { "click": { "label": "Open settings" } },
+      { "waitForText": { "en-US": "Settings", "ar": "الإعدادات" } }
+    ] }
+  ]
+}
+```
+
+| Step | Example | What it does |
+|---|---|---|
+| `click` | `{ "click": "Sign in" }`, `{ "click": { "label": "Open menu" } }` | Clicks (taps) an element. A plain string means `text`. |
+| `type` | `{ "type": { "placeholder": "Email", "value": "demo@example.com" } }` | Clicks the field, clears it (unless `"clear": false`) and types. Without a target it types into whatever has focus. |
+| `press` | `{ "press": "Enter" }` | Presses a key (`Enter`, `Tab`, `Escape`, `ArrowDown`, …). |
+| `scroll` | `{ "scroll": 600 }`, `{ "scroll": { "text": "Footer" } }`, `{ "scroll": { "selector": "#list", "y": 800 } }` | Scrolls by pixels, or brings an element into view. Scrolling by pixels finds the scrolling container under the middle of the screen (React Native's `ScrollView` / `FlatList` scroll inside a container, not the window). |
+| `wait` | `{ "wait": 500 }` | Waits a number of milliseconds. |
+| `waitFor` | `{ "waitFor": "#ready" }` | Waits until a CSS selector is visible. |
+| `waitForText` | `{ "waitForText": "Done" }` | Waits until the text is on the page. |
+
+Elements are found by exactly one of:
+
+- `text`: the visible text. An exact match on the smallest element wins, then a "contains" match; when several match, the one actually on top is used.
+- `label`: the `aria-label`. React Native's `accessibilityLabel` becomes `aria-label` on web, so this is usually the most stable choice.
+- `testId`: `data-testid` (React Native's `testID` on web).
+- `placeholder`: an input's placeholder.
+- `selector`: any CSS selector.
+
+Every string in a step can be per language, like `{ "en-US": "Settings", "ar": "الإعدادات", "*": "fallback" }` (`"ar"` also matches `ar-EG`). Any step can have its own `timeoutMs`; otherwise the shot's applies. Failures name the run, the shot and the step, e.g. `[ar/dark] shot "02-settings" (continuing, step 1 (click label "Open settings")): no visible element with label "Open settings" after 60000 ms`.
+
+**Flows.** In the default `reload` flow every shot starts afresh: its `path` (or `startPath`) is loaded and `localStorage` is seeded again, so shots don't depend on each other. In `continuous` flow each language/theme run opens one page, and a shot without `path` continues from where the previous shot left off; sign-in, navigation and in-memory state all carry over. `localStorage` is seeded **once**, on the first load, so a later shot that does reload (has a `path`) never resets what the app has stored since. With `--only` in continuous flow, the earlier shots still run their steps (without saving) so the app reaches the same state.
+
+## Themes
+
+`"themes": ["light", "dark"]` runs every language once per theme, each in a fresh browser, into `<outDir>/<language>/<theme>/`. Each run sets `prefers-color-scheme`. Apps that keep their own theme setting (for example in AsyncStorage, which is `localStorage` on web) can be driven through placeholders or per-theme keys:
+
+```json
+"localStorage": {
+  "*":    { "settings": { "theme": "{theme}", "language": "{lang}" } },
+  "dark": { "useDarkMode": true }
+}
+```
+
+`{lang}` and `{theme}` work in any key or value (also inside JSON strings) and in shot paths. Without `themes`, the old `<outDir>/<language>/` layout and `colorScheme` work as before.
+
+## Captions and frames
+
+Off by default. Add a `frame` block and each screenshot is also composed onto a background with a caption and an optional device bezel, written to a separate folder (`<outDir>-framed/` with the same language/theme subfolders, or `frame.outDir`). The raw screenshots stay untouched.
+
+```json
+"frame": {
+  "size": "playPhone",
+  "background": { "light": "linear-gradient(160deg, #e0f2fe, #bae6fd)", "dark": "#0f172a" },
+  "color": { "light": "#0c4a6e", "dark": "#ffffff" },
+  "font": { "*": "Inter, sans-serif", "ar": "Cairo, Tahoma, sans-serif" }
+},
+"shots": [
+  { "name": "01-home", "path": "/", "caption": { "en-US": "Everything at a glance", "ar": "كل شيء في لمحة" } },
+  { "name": "09-banner", "path": "/", "caption": "Your app", "frame": { "size": "featureGraphic" } }
+]
+```
+
+| Key | Default | What it does |
+|---|---|---|
+| `size` | `playPhone` | `playPhone` (1080 × 1920, Google Play phone), `featureGraphic` (1024 × 500, Google Play feature graphic), or `{ "width", "height" }`. Landscape sizes put the caption beside the device. |
+| `background` | dark slate gradient | Any CSS background (a colour, `linear-gradient(…)`). May be per theme. |
+| `color` | `#ffffff` | Caption colour. May be per theme. |
+| `font` | system fonts | CSS `font-family`. May be per language. |
+| `fontFile` | none | A `.ttf` / `.otf` / `.woff` / `.woff2` file (relative to the config) to embed, e.g. a brand font or an Arabic font. May be per language. |
+| `fontSize`, `fontWeight` | auto, `700` | Caption size in pixels (it shrinks automatically when a translation doesn't fit) and weight. |
+| `captionPosition` | `top` | `top` or `bottom` (portrait sizes). |
+| `bezel`, `bezelColor` | `true`, `#0b0b0f` | A simple rounded phone bezel around the screenshot; `false` gives rounded corners and a shadow only. `bezelColor` may be per theme. |
+| `padding` | auto | Space around the content, in pixels. |
+| `outDir` | `<outDir>-framed` | Where framed images go. Must differ from `outDir`. |
+
+Right-to-left languages (Arabic, Hebrew, Persian, Urdu, …) get `dir="rtl"`, so captions align and wrap correctly, and landscape layouts are mirrored. Use `\n` in a caption for a line break. A shot can override any key with its own `frame` object, or opt out with `"frame": false`.
+
+## Waiting: networkidle or load
+
+The default `waitUntil` is `networkidle0` (no network requests for 500 ms). It is the safest choice for apps that load their data once, because the data is in by the time the screenshot is taken. Apps that poll, stream or keep a websocket open never go idle, so the page load times out. For those use `"waitUntil": "load"` and say what "ready" looks like with `waitFor` / `waitForText` (or a `waitForText` step); the timeout error suggests this when it happens. `networkidle2` (at most 2 open requests) is a middle ground. The default stays `networkidle0` so existing configs behave as before; the tap-driven example uses `load`.
 
 ## Command line
 
@@ -121,6 +220,7 @@ store-shots init [file]                write a starter config
 
   --base <url>     override "baseUrl"            --only <a,b>   only these shots, by name
   --lang <a,b>     only these languages          --out <dir>    override "outDir"
+  --theme <a,b>    only these themes             --list         print the plan (urls, steps, files) and exit
   -h, --help       -v, --version
 
 CHROME_PATH        environment variable: path to Chrome / Chromium / Edge if it isn't found automatically
@@ -147,7 +247,9 @@ Objects are stored as JSON; strings as they are. See `examples/seeded-app.config
 
 **Localised screenshots.** List the languages in `languages`. Your app must react to the browser language (`navigator.language`), the `Accept-Language` header, or a language value in `localStorage`; if it only reads a setting, seed that setting per language as above. Right-to-left languages work the same way.
 
-**Dark and light sets.** Run two configs (or one config twice with `--out`): `"colorScheme": "dark"` into `screenshots/dark`, `"colorScheme": "light"` into `screenshots/light`.
+**Dark and light sets.** `"themes": ["light", "dark"]` (see [Themes](#themes)).
+
+**Tap-driven Expo app, signed in, with its own language and theme settings.** Seed the session key the app restores on start and its settings key (AsyncStorage is `localStorage` on web), then tap through with steps in a continuous flow. `examples/expo-tap-driven.config.json` shows the whole thing: languages × themes, `{lang}` / `{theme}` placeholders, steps by `testId`, `label` and `placeholder`, captions per language and a feature graphic. Prefer `accessibilityLabel` / `testID` targets over visible text, because they don't change with the language. Run `store-shots <config> --list` first to check the plan.
 
 **Tablet and other sizes.** `"device": "tablet10"`, or a custom `viewport` (`examples/tablet.config.json`, `examples/app-store-iphone.config.json`). Check the sizes the App Store currently requires, since they change with new devices. The iPhone example prints a Google Play aspect-ratio warning; that's expected and can be ignored for App Store uploads.
 
@@ -175,16 +277,16 @@ const config = resolveConfig(
   { baseUrl: 'http://localhost:8081', languages: ['en-US', 'ar'], shots: [{ name: '01-home', path: '/' }] },
   { configDir: process.cwd() },
 );
-const { files, size } = await capture(config, { log: console.log });
+const { files, framed, size } = await capture(config, { log: console.log });
 ```
 
-`resolveConfig` validates and fills in defaults (it throws `ConfigError` with a readable message); `capture` takes the screenshots and returns the file list.
+`resolveConfig` validates and fills in defaults (it throws `ConfigError` with a readable message); `capture` takes the screenshots and returns the lists of raw and framed files. `describePlan(config)`, also exported from `store-shots`, returns the `--list` text.
 
 ## Limitations
 
 - It captures your **web** build. Native-only components, fonts and safe-area behaviour can differ from the real app, so review the images before you publish.
-- There is no device frame or status bar; the screenshots are the app content only.
-- Screens must be reachable by URL. For anything else, add a deep link or a query parameter in your app.
+- There is no status bar, and the optional frame is a simple generic bezel, not a specific phone model.
+- Steps drive the web build with mouse and keyboard events. Gestures such as swipes or long presses aren't steps; add a button, deep link or query parameter for those states.
 
 ## Troubleshooting
 
@@ -197,6 +299,9 @@ const { files, size } = await capture(config, { log: console.log });
 | Screenshots stay in English | Your app isn't reading the browser language. Seed its language setting with `localStorage` per language. |
 | `localStorage` values have no effect | Check the exact storage key and shape in dev tools. Values are written before the page's scripts run, so apps that read them at startup pick them up. |
 | Chrome won't start in Docker | Add `"browserArgs": ["--no-sandbox"]`. |
+| `no visible element with text "…"` | Check the text in that language (use a per-language value), or switch to `label` / `testId`. Use `--only` and `--lang` to iterate quickly. |
+| A step clicks but nothing changes | The app needs longer for its transition: raise `stepDelayMs`, or add a `waitForText` step after the click. |
+| Sign-in is lost between shots | Use `"flow": "continuous"`; in the default flow each shot reloads and re-seeds storage. |
 
 ## Development
 
@@ -208,10 +313,11 @@ npm test        # config tests always run; the end-to-end tests need Chrome and 
 ```text
 bin/store-shots.mjs   command-line interface
 src/config.mjs        validation, defaults and device presets
-src/capture.mjs       the capture loop (puppeteer-core)
+src/capture.mjs       the capture loop and steps (puppeteer-core)
+src/frame.mjs         caption and device-frame layout (rendered by Chrome)
 src/browser.mjs       finds Chrome / Chromium / Edge
 examples/             ready-to-copy configs
-test/                 config tests and an end-to-end test against a local fixture page
+test/                 config tests, and end-to-end tests against local fixture pages (URL-based and tap-driven)
 ```
 
 ## License
