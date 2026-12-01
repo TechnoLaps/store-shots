@@ -1,21 +1,14 @@
-<div align="center">
+# store-shots
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/wordmark-dark.svg">
-  <img src="docs/wordmark-light.svg" alt="store-shots" width="420">
-</picture>
+![store-shots: store-ready screenshots from your app's web build](docs/banner.png)
 
 **Store-ready screenshots of your app, in every language and theme, from its web build.**
 
-[![npm version](https://img.shields.io/npm/v/store-shots?color=6366f1&label=npm)](https://www.npmjs.com/package/store-shots)
-[![Node.js](https://img.shields.io/node/v/store-shots?color=22d3ee)](https://nodejs.org)
-[![License: MIT](https://img.shields.io/badge/license-MIT-0f172a)](LICENSE)
+MIT licensed · Node.js 18+ · [npm](https://www.npmjs.com/package/store-shots) · [GitHub](https://github.com/TechnoLaps/store-shots)
 
 [Quick start](#quick-start) · [Steps](#steps-tap-through-apps-without-urls) · [Themes](#themes) · [Captions and frames](#captions-and-frames) · [Config reference](#config-reference) · [Recipes](#recipes)
 
-<img src="docs/showcase.png" alt="Four framed store screenshots of a demo app: English and Arabic, light and dark" width="100%">
-
-</div>
+![Four framed store screenshots of a demo app: English and Arabic, light and dark](docs/showcase.png)
 
 Publishing a mobile app means 2–8 good screenshots *per language*, and every UI change means taking them all again. Doing that by hand on a phone leaves you with battery icons, notifications, mismatched data and a lot of repetition.
 
@@ -42,7 +35,7 @@ store-shots.config.json ─► headless Chrome ─► screenshots/en/light/01-ho
 | 🔁 **Fast iteration** | Recapture one screen with `--only`, `--lang`, `--theme`; check the whole plan with `--list` without opening a browser. |
 | 🪶 **Light install** | Uses the Chrome, Chromium or Edge you already have (via `puppeteer-core`); no browser download. |
 
-<p align="center"><img src="docs/feature-graphic.png" alt="A 1024 × 500 Google Play feature graphic made with a frame" width="560"></p>
+![A 1024 × 500 Google Play feature graphic made with a frame](docs/feature-graphic.png)
 
 ## Requirements
 
@@ -57,8 +50,7 @@ npm install -g store-shots      # or as a global command
 npx store-shots init            # or try it without installing
 ```
 
-<details>
-<summary>From GitHub or a clone</summary>
+From GitHub or a clone:
 
 ```bash
 npm install -D github:TechnoLaps/store-shots
@@ -67,7 +59,6 @@ git clone https://github.com/TechnoLaps/store-shots && cd store-shots && npm ins
 node bin/store-shots.mjs --help   # or `npm link` for the `store-shots` command
 ```
 
-</details>
 
 ## Quick start
 
