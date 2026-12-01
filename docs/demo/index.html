@@ -1,0 +1,79 @@
+<!doctype html>
+<!-- A fictional demo app for the README images: one URL, screens switch on taps, language and theme come from localStorage. -->
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Habits demo</title>
+<style>
+  :root { --bg:#f8fafc; --card:#ffffff; --text:#0f172a; --muted:#64748b; --line:#e2e8f0; --accent:#6366f1; --accent2:#22d3ee; --good:#10b981; }
+  .dark { --bg:#0b1020; --card:#151b2e; --text:#f1f5f9; --muted:#94a3b8; --line:#1e293b; }
+  * { box-sizing:border-box; margin:0; }
+  body { background:var(--bg); color:var(--text); font:16px/1.4 system-ui,"Segoe UI",Roboto,Tahoma,sans-serif; min-height:100vh; }
+  header { padding:28px 20px 12px; }
+  header small { color:var(--muted); font-size:14px; }
+  h1 { font-size:28px; letter-spacing:-.5px; }
+  main { padding:8px 16px 96px; display:grid; gap:12px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:16px; }
+  .hero { background:linear-gradient(135deg,var(--accent2),var(--accent)); color:#fff; border:0; display:flex; align-items:center; gap:16px; }
+  .hero b { font-size:34px; display:block; }
+  .ring { width:74px; height:74px; border-radius:50%; background:conic-gradient(#fff var(--p),rgba(255,255,255,.3) 0); display:grid; place-items:center; flex:none; }
+  .ring::after { content:""; width:56px; height:56px; border-radius:50%; background:#5b7cf0; }
+  .habit { display:flex; align-items:center; gap:14px; }
+  .icon { width:44px; height:44px; border-radius:12px; display:grid; place-items:center; font-size:22px; flex:none; }
+  .habit div { flex:1; }
+  .habit small, .muted { color:var(--muted); font-size:13px; }
+  .check { width:28px; height:28px; border-radius:50%; border:2px solid var(--line); flex:none; }
+  .check.on { background:var(--good); border-color:var(--good); box-shadow:inset 0 0 0 5px var(--card); }
+  .bars { display:flex; align-items:flex-end; gap:10px; height:180px; padding-top:12px; }
+  .bars span { flex:1; border-radius:8px 8px 4px 4px; background:linear-gradient(var(--accent2),var(--accent)); }
+  .days { display:flex; gap:10px; color:var(--muted); font-size:12px; text-align:center; } .days span { flex:1; }
+  .stat { display:flex; justify-content:space-between; align-items:center; }
+  .stat b { font-size:22px; }
+  .row { display:flex; justify-content:space-between; align-items:center; padding:14px 0; border-bottom:1px solid var(--line); }
+  .row:last-child { border:0; }
+  .toggle { width:46px; height:28px; border-radius:14px; background:var(--accent); position:relative; }
+  .toggle::after { content:""; position:absolute; top:3px; inset-inline-end:3px; width:22px; height:22px; border-radius:50%; background:#fff; }
+  .toggle.off { background:var(--line); } .toggle.off::after { inset-inline-end:auto; inset-inline-start:3px; }
+  nav { position:fixed; bottom:0; inset-inline:0; display:flex; background:var(--card); border-top:1px solid var(--line); padding:10px 0 18px; }
+  nav button { flex:1; background:none; border:0; color:var(--muted); font:inherit; font-size:12px; display:grid; gap:2px; justify-items:center; cursor:pointer; }
+  nav button i { font-style:normal; font-size:22px; }
+  nav button[aria-current] { color:var(--accent); font-weight:600; }
+</style></head>
+<body><div id="app"></div>
+<script>
+  const settings = JSON.parse(localStorage.getItem('demo.settings') || '{}');
+  const lang = settings.language === 'ar' ? 'ar' : 'en';
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  if (settings.theme === 'dark') document.documentElement.classList.add('dark');
+  const T = {
+    en: { today:'Today', date:'Monday, 14 April', stats:'Stats', settings:'Settings', done:'of today done', streak:'day streak',
+      habits:[['💧','Drink water','6 of 8 glasses',1],['🏃','Morning run','5 km',1],['📖','Read','20 pages',1],['🧘','Meditate','10 minutes',0],['🌙','Sleep by 11','',0]],
+      week:'This week', best:'Best streak', days:'days', total:'Habits done', rate:'Completion', dnames:['M','T','W','T','F','S','S'],
+      rows:[['Daily reminder','on'],['Dark mode',null],['Weekly report','on'],['Sounds','off']], account:'Account', lang:'Language', langv:'English' },
+    ar: { today:'اليوم', date:'الاثنين، 14 أبريل', stats:'الإحصاءات', settings:'الإعدادات', done:'من مهام اليوم', streak:'يوم متتالٍ',
+      habits:[['💧','شرب الماء','6 من 8 أكواب',1],['🏃','جري الصباح','5 كم',1],['📖','القراءة','20 صفحة',1],['🧘','التأمل','10 دقائق',0],['🌙','النوم قبل 11','',0]],
+      week:'هذا الأسبوع', best:'أطول سلسلة', days:'يومًا', total:'عادات مكتملة', rate:'نسبة الإنجاز', dnames:['ن','ث','ر','خ','ج','س','ح'],
+      rows:[['تذكير يومي','on'],['الوضع الداكن',null],['تقرير أسبوعي','on'],['الأصوات','off']], account:'الحساب', lang:'اللغة', langv:'العربية' },
+  }[lang];
+  const tabs = [['today','✓'],['stats','▦'],['settings','⚙']];
+  const screens = {
+    today: () => `<header><small>${T.date}</small><h1>${T.today}</h1></header><main>
+      <div class="card hero"><div class="ring" style="--p:60%"></div><div><b>3/5</b>${T.done} · 🔥 12 ${T.streak}</div></div>
+      ${T.habits.map(([i, n, d, on], k) => `<div class="card habit"><span class="icon" style="background:hsl(${200 + k * 35} 90% 92%)">${i}</span><div><b>${n}</b><br><small>${d}</small></div><span class="check ${on ? 'on' : ''}"></span></div>`).join('')}
+    </main>`,
+    stats: () => `<header><small>${T.week}</small><h1>${T.stats}</h1></header><main>
+      <div class="card"><div class="bars">${[60, 80, 45, 100, 70, 90, 55].map((h) => `<span style="height:${h}%"></span>`).join('')}</div>
+      <div class="days">${T.dnames.map((d) => `<span>${d}</span>`).join('')}</div></div>
+      <div class="card stat"><span class="muted">${T.best}</span><b>21 ${T.days}</b></div>
+      <div class="card stat"><span class="muted">${T.total}</span><b>148</b></div>
+      <div class="card stat"><span class="muted">${T.rate}</span><b>82%</b></div>
+    </main>`,
+    settings: () => `<header><small>${T.account}</small><h1>${T.settings}</h1></header><main><div class="card">
+      ${T.rows.map(([n, v]) => `<div class="row"><span>${n}</span><span class="toggle ${(v ?? (settings.theme === 'dark' ? 'on' : 'off')) === 'off' ? 'off' : ''}"></span></div>`).join('')}
+      <div class="row"><span>${T.lang}</span><span class="muted">${T.langv}</span></div></div></main>`,
+  };
+  function show(name) {
+    document.getElementById('app').innerHTML = screens[name]() + `<nav>${tabs.map(([id, icon]) =>
+      `<button aria-label="${id}" ${id === name ? 'aria-current="page"' : ''} data-tab="${id}"><i>${icon}</i>${T[id]}</button>`).join('')}</nav>`;
+    document.querySelectorAll('nav button').forEach((b) => (b.onclick = () => show(b.dataset.tab)));
+  }
+  show('today');
+</script></body></html>

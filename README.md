@@ -1,58 +1,73 @@
-# store-shots
+<div align="center">
 
-**Store-ready app screenshots from the browser build of your app: any number of languages, one command.**
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/wordmark-dark.svg">
+  <img src="docs/wordmark-light.svg" alt="store-shots" width="420">
+</picture>
 
-Publishing a mobile app means 2–8 good screenshots *per language*, and every UI change means redoing them all. Taking them by hand on a phone leaves you with battery icons, notifications, mismatched data and a lot of repetition.
+**Store-ready screenshots of your app, in every language and theme, from its web build.**
 
-`store-shots` opens your app in your own Chrome, emulates a phone (or tablet), reaches each screen by URL or by tapping through it, and saves clean PNGs for every language and theme you list, optionally framed with a caption for the store listing. Anything that renders in a browser works: Expo / React Native Web, React, Vue, Next.js, Flutter web, plain HTML.
+[![npm version](https://img.shields.io/npm/v/store-shots?color=6366f1&label=npm)](https://www.npmjs.com/package/store-shots)
+[![Node.js](https://img.shields.io/node/v/store-shots?color=22d3ee)](https://nodejs.org)
+[![License: MIT](https://img.shields.io/badge/license-MIT-0f172a)](LICENSE)
+
+[Quick start](#quick-start) · [Steps](#steps-tap-through-apps-without-urls) · [Themes](#themes) · [Captions and frames](#captions-and-frames) · [Config reference](#config-reference) · [Recipes](#recipes)
+
+<img src="docs/showcase.png" alt="Four framed store screenshots of a demo app: English and Arabic, light and dark" width="100%">
+
+</div>
+
+Publishing a mobile app means 2–8 good screenshots *per language*, and every UI change means taking them all again. Doing that by hand on a phone leaves you with battery icons, notifications, mismatched data and a lot of repetition.
+
+`store-shots` opens your app in your own Chrome, emulates a phone or tablet, reaches each screen by URL or by tapping through it, and saves clean PNGs for every language and theme you list. Optionally it frames them with a caption, ready for the store listing. Anything that renders in a browser works: Expo / React Native Web, React, Vue, Next.js, Flutter web, plain HTML.
 
 ```text
-store-shots.config.json  ──►  headless Chrome (phone viewport, your language,
-                              dark/light, seeded storage)  ──►  screenshots/
-                                                                   ├─ en-US/01-home.png
-                                                                   ├─ en-US/02-details.png
-                                                                   ├─ ar/01-home.png
-                                                                   └─ ar/02-details.png
+store-shots.config.json ─► headless Chrome ─► screenshots/en/light/01-home.png
+  languages × themes        phone viewport      screenshots/ar/dark/01-home.png
+  shots + steps             seeded storage      screenshots-framed/ar/dark/01-home.png
+  captions                  taps and typing     …
 ```
 
-## What you get
+## Features
 
-- **Right sizes out of the box.** The default is 1080 × 2160 PNG. Presets for 7" and 10" tablets, or any custom viewport (an iPhone example is included).
-- **Languages done properly.** Per language it sets the `Accept-Language` header, `navigator.language` and the browser UI language, so apps that localise themselves switch automatically. Each language gets its own folder and its own throwaway browser profile.
-- **Dark and light in one run.** `"themes": ["light", "dark"]` captures both, each into its own folder, setting `prefers-color-scheme` and, through `{theme}` placeholders, your app's own theme setting.
-- **Apps without URLs.** `steps` tap, type, press keys and scroll through apps whose screens switch on in-app state (Expo / React Native Web). `"flow": "continuous"` keeps one page open across shots, so sign-in and app state carry over.
-- **Captions and frames (optional).** Put each screenshot on a background with a caption per language (right to left for Arabic, Hebrew, Persian…), with an optional device bezel, at Google Play's phone size (1080 × 1920) or as the feature graphic (1024 × 500). Chrome renders them itself, so there are no image libraries to install.
-- **Seeded app state.** Put values into `localStorage` before the page starts, to pick a theme, skip onboarding or load demo data, with no changes to your app.
-- **Reliable waiting.** Wait for network idle, for a CSS selector, for some text to appear, and/or a fixed delay.
-- **Full-page captures** when you want the whole scroll height.
-- **Recapture just what changed** with `--only`, `--lang` and `--theme`; preview the whole plan with `--list`.
-- **No browser download.** It uses the Chrome, Chromium or Edge you already have (via `puppeteer-core`).
+| | |
+|---|---|
+| 📐 **Store sizes out of the box** | 1080 × 2160 by default, 7" and 10" tablet presets, or any viewport (an iPhone example is included). |
+| 🌍 **Languages done properly** | Sets `Accept-Language`, `navigator.language` and the browser UI language per run, so apps that localise themselves switch automatically. Right-to-left languages just work. |
+| 🌗 **Light and dark in one run** | `"themes": ["light", "dark"]` sets `prefers-color-scheme` and, through `{theme}` placeholders, your app's own theme setting. |
+| 👆 **Apps without URLs** | `steps` tap, type, press keys and scroll through screens that switch on in-app state. A continuous flow keeps sign-in and app state between shots. |
+| 🖼️ **Captions and frames** | Optional: background, caption per language, device bezel, at Google Play's phone size (1080 × 1920) or as the feature graphic (1024 × 500). Rendered by Chrome, no image libraries. |
+| 🌱 **Seeded app state** | Put values into `localStorage` (AsyncStorage on web) before the app starts: sign-in, theme, language, demo data. No changes to your app. |
+| ⏱️ **Reliable waiting** | Wait for network idle, a selector, some text, or a fixed delay. Errors name the language, shot and step that failed. |
+| 🔁 **Fast iteration** | Recapture one screen with `--only`, `--lang`, `--theme`; check the whole plan with `--list` without opening a browser. |
+| 🪶 **Light install** | Uses the Chrome, Chromium or Edge you already have (via `puppeteer-core`); no browser download. |
+
+<p align="center"><img src="docs/feature-graphic.png" alt="A 1024 × 500 Google Play feature graphic made with a frame" width="560"></p>
 
 ## Requirements
 
 - Node.js 18 or newer
-- Google Chrome (recommended), Chromium or Edge installed
+- Google Chrome (recommended), Chromium or Edge
 
 ## Install
 
 ```bash
-# from npm
-npm install -g store-shots          # global command
-npm install -D store-shots          # or per project, then run: npx store-shots
-npx store-shots init                # or no install at all
-
-# from GitHub instead
-npm install -g github:TechnoLaps/store-shots
-store-shots --help
-
-# or per project
-npm install -D github:TechnoLaps/store-shots
-npx store-shots --help
-
-# or from a clone
-git clone https://github.com/TechnoLaps/store-shots && cd store-shots && npm install
-node bin/store-shots.mjs --help        # or `npm link` to get the `store-shots` command
+npm install -D store-shots      # per project, then: npx store-shots
+npm install -g store-shots      # or as a global command
+npx store-shots init            # or try it without installing
 ```
+
+<details>
+<summary>From GitHub or a clone</summary>
+
+```bash
+npm install -D github:TechnoLaps/store-shots
+
+git clone https://github.com/TechnoLaps/store-shots && cd store-shots && npm install
+node bin/store-shots.mjs --help   # or `npm link` for the `store-shots` command
+```
+
+</details>
 
 ## Quick start
 
@@ -121,6 +136,7 @@ Each entry in `shots`:
 | `waitFor` | no | CSS selector that must be visible before the screenshot. |
 | `waitForText` | no | Text that must appear on the page before the screenshot. Handy for apps with no stable selectors. May be per language. |
 | `fullPage` | no | `true` captures the whole scroll height instead of one screen. |
+| `keepFocus` | no | `true` keeps the focused element focused. By default focus is cleared before the screenshot, so a field you just typed into shows no focus ring or caret. |
 | `settleMs`, `timeoutMs`, `waitUntil` | no | Per-shot overrides of the global values. |
 
 ## Steps: tap through apps without URLs
@@ -307,7 +323,8 @@ const { files, framed, size } = await capture(config, { log: console.log });
 
 ```bash
 npm install
-npm test        # config tests always run; the end-to-end tests need Chrome and are skipped without it
+npm test                    # config tests always run; the end-to-end tests need Chrome and are skipped without it
+node docs/make-images.mjs   # regenerate the README images from the demo app in docs/demo
 ```
 
 ```text
@@ -317,6 +334,7 @@ src/capture.mjs       the capture loop and steps (puppeteer-core)
 src/frame.mjs         caption and device-frame layout (rendered by Chrome)
 src/browser.mjs       finds Chrome / Chromium / Edge
 examples/             ready-to-copy configs
+docs/                 logo, README images, and the demo app they are made from
 test/                 config tests, and end-to-end tests against local fixture pages (URL-based and tap-driven)
 ```
 

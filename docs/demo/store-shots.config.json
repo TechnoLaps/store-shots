@@ -1,0 +1,29 @@
+{
+  "baseUrl": "http://127.0.0.1:4173",
+  "outDir": "out/screenshots",
+  "flow": "continuous",
+  "waitUntil": "load",
+  "settleMs": 300,
+  "languages": ["en", "ar"],
+  "themes": ["light", "dark"],
+  "localStorage": { "*": { "demo.settings": { "language": "{lang}", "theme": "{theme}" } } },
+  "frame": {
+    "outDir": "out/framed",
+    "background": {
+      "light": "linear-gradient(160deg, #e0f2fe 0%, #c7d2fe 100%)",
+      "dark": "linear-gradient(160deg, #1e1b4b 0%, #0b1020 100%)"
+    },
+    "color": { "light": "#1e1b4b", "dark": "#ffffff" }
+  },
+  "shots": [
+    { "name": "01-today", "caption": { "en": "Build habits that stick", "ar": "ابنِ عادات تدوم" } },
+    { "name": "02-stats", "steps": [{ "click": { "label": "stats" } }], "caption": { "en": "See your week at a glance", "ar": "أسبوعك في لمحة" } },
+    { "name": "03-settings", "steps": [{ "click": { "label": "settings" } }], "caption": { "en": "Make it yours", "ar": "اجعله على ذوقك" } },
+    {
+      "name": "04-feature",
+      "steps": [{ "click": { "label": "today" } }],
+      "frame": { "size": "featureGraphic" },
+      "caption": { "en": "Habits, one tap a day", "ar": "عاداتك بلمسة كل يوم" }
+    }
+  ]
+}

@@ -4,3 +4,4 @@ screenshots/
 # npm auth tokens often end up here; never commit them
 .npmrc
 .DS_Store
+docs/demo/out/
