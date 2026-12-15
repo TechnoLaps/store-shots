@@ -1,6 +1,6 @@
 {
   "name": "store-shots",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Capture store-ready app screenshots (phone and tablet, any number of languages) from any app that runs in a browser, using your installed Chrome.",
   "type": "module",
   "license": "MIT",
