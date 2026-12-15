@@ -266,6 +266,10 @@ export function resolveConfig(raw, options = {}) {
     throw new ConfigError('"localStorage" must be an object like { "*": { "key": "value" }, "ar": { ... } }.');
   }
   const browserArgs = raw.browserArgs == null ? [] : stringList(raw.browserArgs, 'browserArgs');
+  if (raw.profileDir != null && (typeof raw.profileDir !== 'string' || !raw.profileDir.trim())) {
+    throw new ConfigError('"profileDir" must be a folder path, e.g. ".store-shots-profile".');
+  }
+  const profileDir = raw.profileDir ? path.resolve(configDir, raw.profileDir) : null;
 
   const outDir = path.resolve(configDir, out ?? raw.outDir ?? 'screenshots');
   const frameRaw = raw.frame === false || raw.frame == null ? null : raw.frame === true ? {} : raw.frame;
@@ -369,6 +373,7 @@ export function resolveConfig(raw, options = {}) {
     localStorage,
     browserPath: raw.browserPath ?? null,
     browserArgs,
+    profileDir,
     frame,
     shots,
     warnings,

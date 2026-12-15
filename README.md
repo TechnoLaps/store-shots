@@ -114,6 +114,7 @@ All keys are optional except `shots`. Paths such as `outDir` are relative to the
 | `disableWebSecurity` | `false` | Ignore CORS in the throwaway browser. Only for your own dev server (see Recipes). |
 | `browserPath` | auto | Path to a Chrome/Chromium/Edge executable. The `CHROME_PATH` environment variable takes priority. |
 | `browserArgs` | `[]` | Extra Chrome flags, e.g. `["--no-sandbox"]` in Docker/CI. |
+| `profileDir` | none | Reuse one browser profile for every run and keep it, so an app that needs a sign-in stays signed in. Sign in once with `store-shots login`, which opens the app in a visible browser with that profile. Keep the folder out of Git: it holds your session. |
 
 Each entry in `shots`:
 
@@ -240,6 +241,8 @@ Exit code is `0` on success and `1` on any error, with a message that names the 
 **Expo / React Native Web.** Run `npx expo start --web --port 8081`, then point `baseUrl` at it. Expo Router screens are URLs already. For states that have no route (a selected tab, an open section), add a query parameter your screen reads (`/markets?tab=crypto`); it's a few lines of code and makes the shot repeatable. See `examples/expo-web.config.json`.
 
 **Next.js / React / any web app.** Same idea; `examples/nextjs.config.json` shows `waitUntil: "networkidle2"`, `waitFor` and `fullPage`.
+
+**Apps that need a sign-in.** Set `"profileDir": ".store-shots-profile"`, start your app, then run `store-shots login`: a normal browser window opens on your app with that profile, you sign in by hand and close the window. Every later `store-shots` run reuses that profile, so it starts signed in. No password goes into the config. Add the folder to `.gitignore`, because it holds your session.
 
 **Seed demo data, skip onboarding, pick a theme.** Find the `localStorage` key your app persists to (browser dev tools → Application → Local Storage) and set it:
 

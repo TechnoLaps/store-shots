@@ -139,7 +139,9 @@ const stepLabel = (step, i, lang) => {
 
 /**
  * Take every screenshot in a resolved config (see resolveConfig).
- * Each language (and theme) gets its own throwaway browser profile, so nothing leaks between runs.
+ * Each language (and theme) gets its own throwaway browser profile, so nothing leaks between runs,
+ * unless the config sets `profileDir`: then every run reuses that profile (and its sign-in, made once
+ * with `store-shots login`), and it is kept afterwards.
  * Returns { files, framed, outDir, size }.
  */
 export async function capture(config, { log = () => {}, executablePath } = {}) {
@@ -152,7 +154,9 @@ export async function capture(config, { log = () => {}, executablePath } = {}) {
     const { lang, theme } = run;
     const tag = theme && config.themes ? `${lang}/${theme}` : lang;
     fs.mkdirSync(run.dir, { recursive: true });
-    const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'store-shots-'));
+    const keepProfile = Boolean(config.profileDir);
+    if (keepProfile) fs.mkdirSync(config.profileDir, { recursive: true });
+    const profile = keepProfile ? config.profileDir : fs.mkdtempSync(path.join(os.tmpdir(), 'store-shots-'));
     const browser = await puppeteer.launch({
       executablePath: exe,
       headless: true,
@@ -260,7 +264,7 @@ export async function capture(config, { log = () => {}, executablePath } = {}) {
       }
     } finally {
       await browser.close();
-      try {
+      if (!keepProfile) try {
         fs.rmSync(profile, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 });
       } catch {
         // a locked temp folder is not worth failing the run for
@@ -295,4 +299,24 @@ export function describePlan(config) {
     }
   }
   return lines.join('\n');
+}
+
+/**
+ * Open a visible browser on the app with the config's `profileDir`, so you can sign in by hand once.
+ * Resolves when you close the browser window. Screenshots taken afterwards reuse that sign-in.
+ */
+export async function login(config, { executablePath, log = () => {} } = {}) {
+  if (!config.profileDir) throw new Error('"profileDir" is not set in the config. Add e.g. "profileDir": ".store-shots-profile" first.');
+  fs.mkdirSync(config.profileDir, { recursive: true });
+  const browser = await puppeteer.launch({
+    executablePath: executablePath ?? findBrowser(config.browserPath),
+    headless: false,
+    userDataDir: config.profileDir,
+    defaultViewport: null,
+    args: [...(config.disableWebSecurity ? ['--disable-web-security'] : []), ...config.browserArgs],
+  });
+  const [page] = await browser.pages();
+  await page.goto(config.startUrl, { waitUntil: 'domcontentloaded', timeout: 60000 }).catch(() => {});
+  log(`Sign in to the app in the browser window, then close the window. Profile: ${config.profileDir}`);
+  await new Promise((resolve) => browser.on('disconnected', resolve));
 }

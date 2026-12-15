@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
-import { capture, describePlan } from '../src/capture.mjs';
+import { capture, describePlan, login } from '../src/capture.mjs';
 import { ConfigError, readConfigFile, resolveConfig } from '../src/config.mjs';
 
 const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
@@ -13,6 +13,7 @@ Capture store-ready app screenshots from any app that runs in a browser.
 Usage
   store-shots [config.json] [options]    take the screenshots (default config: ${DEFAULT_CONFIG})
   store-shots init [file]                write a starter config (default: ${DEFAULT_CONFIG})
+  store-shots login [config.json]        open the app in a visible browser to sign in once (needs "profileDir")
 
 Options
   --base <url>        override "baseUrl" (e.g. http://localhost:8082)
@@ -82,6 +83,8 @@ async function main() {
     return;
   }
 
+  const loginMode = positional[0] === 'login';
+  if (loginMode) positional.shift();
   if (positional.length > 1) fail(`expected one config file, got: ${positional.join(' ')}`);
   const configPath = path.resolve(positional[0] ?? DEFAULT_CONFIG);
   if (!fs.existsSync(configPath)) {
@@ -97,6 +100,7 @@ async function main() {
     only: list(flags.only),
   });
   for (const warning of config.warnings) console.warn(`warning: ${warning}`);
+  if (loginMode) return login(config, { log: console.log });
 
   if (flags.list) return console.log(describePlan(config));
 

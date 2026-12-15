@@ -83,3 +83,10 @@ test('findBrowser: explicit paths must exist, never fall back silently', () => {
   assert.equal(findBrowser(process.execPath, {}), process.execPath); // any existing file counts as an explicit choice
   assert.equal(findBrowser(undefined, { CHROME_PATH: process.execPath }), process.execPath);
 });
+
+test('profileDir: off by default, resolved against the config folder, rejected when not a path', () => {
+  assert.equal(resolveConfig({ shots }, { configDir: '/work' }).profileDir, null);
+  assert.equal(resolveConfig({ profileDir: '.store-shots-profile', shots }, { configDir: '/work' }).profileDir, path.resolve('/work', '.store-shots-profile'));
+  assert.throws(() => resolveConfig({ profileDir: '', shots }), ConfigError);
+  assert.throws(() => resolveConfig({ profileDir: 42, shots }), ConfigError);
+});
