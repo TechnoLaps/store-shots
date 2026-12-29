@@ -25,12 +25,13 @@ store-shots.config.json ─► headless Chrome ─► screenshots/en/light/01-ho
 
 | | |
 |---|---|
-| 📐 **Store sizes out of the box** | 1080 × 2160 by default, 7" and 10" tablet presets, or any viewport (an iPhone example is included). |
+| 📐 **Store sizes out of the box** | 1080 × 2160 by default, 7" and 10" tablets, App Store iPhone and 13" iPad, or any viewport. |
 | 🌍 **Languages done properly** | Sets `Accept-Language`, `navigator.language` and the browser UI language per run, so apps that localise themselves switch automatically. Right-to-left languages just work. |
 | 🌗 **Light and dark in one run** | `"themes": ["light", "dark"]` sets `prefers-color-scheme` and, through `{theme}` placeholders, your app's own theme setting. |
 | 👆 **Apps without URLs** | `steps` tap, type, press keys and scroll through screens that switch on in-app state. A continuous flow keeps sign-in and app state between shots. |
 | 🖼️ **Captions and frames** | Optional: background, caption per language, device bezel, at Google Play's phone size (1080 × 1920) or as the feature graphic (1024 × 500). Rendered by Chrome, no image libraries. |
 | 🌱 **Seeded app state** | Put values into `localStorage` (AsyncStorage on web) before the app starts: sign-in, theme, language, demo data. No changes to your app. |
+| 🙈 **No banners or dev badges** | `hide` removes cookie banners, chat bubbles and framework dev badges from the screenshots by CSS selector. |
 | ⏱️ **Reliable waiting** | Wait for network idle, a selector, some text, or a fixed delay. Errors name the language, shot and step that failed. |
 | 🔁 **Fast iteration** | Recapture one screen with `--only`, `--lang`, `--theme`; check the whole plan with `--list` without opening a browser. |
 | 🪶 **Light install** | Uses the Chrome, Chromium or Edge you already have (via `puppeteer-core`); no browser download. |
@@ -97,7 +98,7 @@ All keys are optional except `shots`. Paths such as `outDir` are relative to the
 |---|---|---|
 | `baseUrl` | `http://localhost:8081` | Where the app is served. Each shot's `path` is appended to it. |
 | `outDir` | `screenshots` | Output folder. Files go to `<outDir>/<language>/<name>.png`, or `<outDir>/<language>/<theme>/<name>.png` when `themes` is set. |
-| `device` | `phone` | Size preset: `phone` (360×720 @3 = **1080×2160**), `tablet7` (600×960 @2 = 1200×1920), `tablet10` (800×1280 @2 = 1600×2560). |
+| `device` | `phone` | Size preset: `phone` (360×720 @3 = **1080×2160**), `tablet7` (600×960 @2 = 1200×1920), `tablet10` (800×1280 @2 = 1600×2560); for the App Store `iphone` (402×874 @3 = **1206×2622**), `iphoneMax` (440×956 @3 = 1320×2868), `ipad13` (1032×1376 @2 = 2064×2752). |
 | `viewport` | from `device` | `{ "width", "height", "deviceScaleFactor" }`. Anything you give overrides the preset. Output pixels = size × scale. |
 | `mobile` | `true` | Mobile emulation (touch, mobile user agent behaviour). Set `false` to capture desktop-style pages. |
 | `colorScheme` | none | `"dark"` or `"light"`. Sets `prefers-color-scheme` for the whole run. |
@@ -110,11 +111,14 @@ All keys are optional except `shots`. Paths such as `outDir` are relative to the
 | `timeoutMs` | `120000` | How long to wait for a page load or a `waitFor` condition. |
 | `waitUntil` | `networkidle0` | When a page counts as loaded: `load`, `domcontentloaded`, `networkidle0` or `networkidle2`. See [Waiting](#waiting-networkidle-or-load). |
 | `localStorage` | none | `{ "*": { … }, "dark": { … }, "ar": { … } }`: values set before the page runs. Merged in that order: `"*"`, then the theme, then the language. Non-string values are stored as JSON. `{lang}` and `{theme}` in keys or values are replaced. |
+| `hide` | none | CSS selector, or a list of them, to hide on every shot: `["#cookie-banner", "nextjs-portal"]`. Applied before the steps, so a banner can't get in the way of a tap. |
 | `frame` | off | Captions and device frames, see [Captions and frames](#captions-and-frames). |
 | `disableWebSecurity` | `false` | Ignore CORS in the throwaway browser. Only for your own dev server (see Recipes). |
 | `browserPath` | auto | Path to a Chrome/Chromium/Edge executable. The `CHROME_PATH` environment variable takes priority. |
 | `browserArgs` | `[]` | Extra Chrome flags, e.g. `["--no-sandbox"]` in Docker/CI. |
 | `profileDir` | none | Reuse one browser profile for every run and keep it, so an app that needs a sign-in stays signed in. Sign in once with `store-shots login`, which opens the app in a visible browser with that profile. Keep the folder out of Git: it holds your session. |
+
+A key the tool doesn't know is ignored with a warning that suggests the closest match, so typos don't go unnoticed. Keys starting with `_` or `//` never warn; use them for comments.
 
 Each entry in `shots`:
 
@@ -129,6 +133,7 @@ Each entry in `shots`:
 | `waitForText` | no | Text that must appear on the page before the screenshot. Handy for apps with no stable selectors. May be per language. |
 | `fullPage` | no | `true` captures the whole scroll height instead of one screen. |
 | `keepFocus` | no | `true` keeps the focused element focused. By default focus is cleared before the screenshot, so a field you just typed into shows no focus ring or caret. |
+| `hide` | no | More selectors to hide, for this shot only (added to the global `hide`). |
 | `settleMs`, `timeoutMs`, `waitUntil` | no | Per-shot overrides of the global values. |
 
 ## Steps: tap through apps without URLs
@@ -203,7 +208,7 @@ Off by default. Add a `frame` block and each screenshot is also composed onto a 
 
 | Key | Default | What it does |
 |---|---|---|
-| `size` | `playPhone` | `playPhone` (1080 × 1920, Google Play phone), `featureGraphic` (1024 × 500, Google Play feature graphic), or `{ "width", "height" }`. Landscape sizes put the caption beside the device. |
+| `size` | `playPhone`, or the device's own size for the App Store presets | `playPhone` (1080 × 1920, Google Play phone), `featureGraphic` (1024 × 500, Google Play feature graphic), `iphone`, `iphoneMax`, `ipad13` (App Store sizes, as in `device`), or `{ "width", "height" }`. Landscape sizes put the caption beside the device. |
 | `background` | dark slate gradient | Any CSS background (a colour, `linear-gradient(…)`). May be per theme. |
 | `color` | `#ffffff` | Caption colour. May be per theme. |
 | `font` | system fonts | CSS `font-family`. May be per language. |
@@ -261,7 +266,9 @@ Objects are stored as JSON; strings as they are. See `examples/seeded-app.config
 
 **Tap-driven Expo app, signed in, with its own language and theme settings.** Seed the session key the app restores on start and its settings key (AsyncStorage is `localStorage` on web), then tap through with steps in a continuous flow. `examples/expo-tap-driven.config.json` shows the whole thing: languages × themes, `{lang}` / `{theme}` placeholders, steps by `testId`, `label` and `placeholder`, captions per language and a feature graphic. Prefer `accessibilityLabel` / `testID` targets over visible text, because they don't change with the language. Run `store-shots <config> --list` first to check the plan.
 
-**Tablet and other sizes.** `"device": "tablet10"`, or a custom `viewport` (`examples/tablet.config.json`, `examples/app-store-iphone.config.json`). Check the sizes the App Store currently requires, since they change with new devices. The iPhone example prints a Google Play aspect-ratio warning; that's expected and can be ignored for App Store uploads.
+**App Store, tablets and other sizes.** `"device": "iphone"` for the App Store's required iPhone size, `"ipad13"` if your app runs on iPad, `"tablet10"` for Android tablets, or a custom `viewport` (`examples/app-store-iphone.config.json`, `examples/tablet.config.json`). To cover both stores, keep one config per store, each with its own `outDir` (and `frame.outDir`, if you set one).
+
+**Hide banners and dev badges.** `"hide": ["#cookie-banner", "nextjs-portal"]`: the first is your own banner's selector, the second is the Next.js dev badge. Everything matching is left out of the layout (`display: none`).
 
 **Recapture one screen or one language.**
 
@@ -275,7 +282,11 @@ store-shots --only 04-gold --lang ar
 
 ## Store requirements
 
-The tool warns when a config would produce a size Google Play rejects (each side 320–3840 px, long side at most twice the short side). Play also asks for 2–8 phone screenshots per language and accepts PNG or JPEG. Rules change, so always confirm against the current Play Console and App Store Connect guidance before uploading.
+The tool warns when a config would produce a size Google Play rejects (each side 320–3840 px, long side at most twice the short side). Play also asks for 2–8 phone screenshots per language and accepts PNG or JPEG.
+
+The App Store presets follow Apple's [screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/) as of December 2026: at least one screenshot for the medium Dynamic Island iPhone (`iphone`), and one for the 13" iPad (`ipad13`) if the app runs on iPad. The images have no alpha channel, which Apple requires.
+
+Rules change, so always confirm against the current Play Console and App Store Connect guidance before uploading.
 
 ## Programmatic use
 
@@ -304,6 +315,7 @@ const { files, framed, size } = await capture(config, { log: console.log });
 |---|---|
 | `No Chrome, Chromium or Edge found` | Install Chrome, or set `CHROME_PATH` to the executable. |
 | `Failed to launch the browser process` with Edge | Use Chrome. Edge's launcher can exit early under automation on some Windows setups. |
+| `Nothing is answering at …` | Start your app's web build first, and check that `baseUrl` has the right port. |
 | Timeout while loading a page | The app keeps polling or holds a websocket open, so it never goes "network idle". Use `"waitUntil": "networkidle2"` (or `"load"`) together with `waitForText`. |
 | Blank or half-loaded screenshot | Add `waitForText` / `waitFor` for something that only exists once the data is there, or raise `settleMs`. The first request to a dev server can take long while it bundles; raise `timeoutMs` or open the page once first. |
 | Screenshots stay in English | Your app isn't reading the browser language. Seed its language setting with `localStorage` per language. |

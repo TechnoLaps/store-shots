@@ -6,12 +6,20 @@ export const DEVICES = {
   phone: { width: 360, height: 720, deviceScaleFactor: 3 }, //   1080 × 2160
   tablet7: { width: 600, height: 960, deviceScaleFactor: 2 }, //  1200 × 1920
   tablet10: { width: 800, height: 1280, deviceScaleFactor: 2 }, // 1600 × 2560
+  iphone: { width: 402, height: 874, deviceScaleFactor: 3 }, //   1206 × 2622, App Store "Dynamic Island (medium display)"
+  iphoneMax: { width: 440, height: 956, deviceScaleFactor: 3 }, // 1320 × 2868, App Store "Dynamic Island (large display)"
+  ipad13: { width: 1032, height: 1376, deviceScaleFactor: 2 }, // 2064 × 2752, App Store 13" iPad
 };
+/** Presets for the App Store: Google Play's size rules don't apply, and frames default to the same size. */
+const APP_STORE_DEVICES = ['iphone', 'iphoneMax', 'ipad13'];
 
 /** Output sizes for framed (captioned) images. */
 export const FRAME_SIZES = {
   playPhone: { width: 1080, height: 1920 }, //       Google Play phone screenshot (9:16)
   featureGraphic: { width: 1024, height: 500 }, //   Google Play feature graphic
+  iphone: { width: 1206, height: 2622 }, //          App Store sizes, the same as the device presets
+  iphoneMax: { width: 1320, height: 2868 },
+  ipad13: { width: 2064, height: 2752 },
 };
 
 const COLOR_SCHEMES = ['dark', 'light'];
@@ -20,6 +28,13 @@ const FLOWS = ['reload', 'continuous'];
 const STEP_ACTIONS = ['click', 'type', 'press', 'scroll', 'wait', 'waitFor', 'waitForText'];
 /** Ways to point at an element in a step. `label` is the aria-label (React Native's accessibilityLabel on web). */
 export const TARGET_KEYS = ['text', 'label', 'selector', 'testId', 'placeholder'];
+/** Every key the config understands. Anything else is most likely a typo, which would otherwise be silently ignored. */
+const CONFIG_KEYS = [
+  'baseUrl', 'outDir', 'device', 'viewport', 'mobile', 'colorScheme', 'themes', 'flow', 'startPath', 'stepDelayMs', 'languages', 'settleMs', 'timeoutMs',
+  'waitUntil', 'localStorage', 'hide', 'frame', 'disableWebSecurity', 'browserPath', 'browserArgs', 'profileDir', 'shots',
+];
+const SHOT_KEYS = ['name', 'path', 'steps', 'caption', 'frame', 'waitFor', 'waitForText', 'fullPage', 'keepFocus', 'hide', 'settleMs', 'timeoutMs', 'waitUntil'];
+const VIEWPORT_KEYS = ['width', 'height', 'deviceScaleFactor'];
 /** Used for file and folder names, so it can never contain a path separator or start with a dot. */
 const NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 /** Languages written right to left (matched on the part before the first "-" or "_"). */
@@ -69,6 +84,37 @@ function stringList(value, name) {
     throw new ConfigError(`"${name}" must be a non-empty list of strings.`);
   }
   return value;
+}
+
+/** CSS selectors to hide: one string or a list. */
+function selectorList(value, name) {
+  if (value == null) return [];
+  const list = typeof value === 'string' ? [value] : value;
+  if (!Array.isArray(list) || list.length === 0 || list.some((v) => typeof v !== 'string' || !v.trim())) {
+    throw new ConfigError(`"${name}" must be a CSS selector or a non-empty list of them, e.g. ["#cookie-banner"].`);
+  }
+  return list;
+}
+
+/** Number of single-letter edits between two words (Levenshtein). */
+function editDistance(a, b) {
+  let row = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    row = next;
+  }
+  return row[b.length];
+}
+
+/** Warnings for keys that aren't in `allowed`. "$schema", "_…" and "//…" are left alone, so they can be used as comments. */
+function unknownKeys(obj, allowed, where) {
+  return Object.keys(obj)
+    .filter((key) => !allowed.includes(key) && key !== '$schema' && !/^(_|\/\/)/.test(key))
+    .map((key) => {
+      const [best] = allowed.map((k) => ({ k, d: editDistance(key.toLowerCase(), k.toLowerCase()) })).sort((a, b) => a.d - b.d);
+      return `${where}: unknown key "${key}" is ignored${best.d <= 2 ? `; did you mean "${best.k}"?` : '.'}`;
+    });
 }
 
 function safeName(value, what) {
@@ -177,7 +223,7 @@ function step(raw, where, languages) {
 }
 
 /** Validate a frame block (already merged with any per-shot override). */
-function resolveFrame(raw, where, { languages, themes, configDir }) {
+function resolveFrame(raw, where, { languages, themes, configDir, defaultSize = 'playPhone' }) {
   if (raw === true) raw = {};
   if (!isObject(raw)) throw new ConfigError(`"${where}" must be an object (or true for the defaults).`);
   const allowed = ['size', 'background', 'color', 'font', 'fontFile', 'fontSize', 'fontWeight', 'captionPosition', 'bezel', 'bezelColor', 'padding', 'outDir'];
@@ -185,7 +231,7 @@ function resolveFrame(raw, where, { languages, themes, configDir }) {
   if (unknown) throw new ConfigError(`"${where}": unknown key "${unknown}". Allowed: ${allowed.join(', ')}.`);
 
   let size;
-  const rawSize = raw.size ?? 'playPhone';
+  const rawSize = raw.size ?? defaultSize;
   if (typeof rawSize === 'string') size = { preset: oneOf(rawSize, `${where}.size`, Object.keys(FRAME_SIZES)), ...FRAME_SIZES[rawSize] };
   else if (isObject(rawSize)) {
     size = {
@@ -230,7 +276,11 @@ export function resolveConfig(raw, options = {}) {
   const { configDir = process.cwd(), base, languages: languagesOverride, themes: themesOverride, out, only } = options;
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new ConfigError('The config must be a JSON object.');
 
+  const warnings = unknownKeys(raw, CONFIG_KEYS, 'Config');
+  if (isObject(raw.viewport)) warnings.push(...unknownKeys(raw.viewport, VIEWPORT_KEYS, '"viewport"'));
+
   const device = oneOf(raw.device ?? 'phone', 'device', Object.keys(DEVICES));
+  const forAppStore = APP_STORE_DEVICES.includes(device);
   const viewport = { ...DEVICES[device], ...(raw.viewport ?? {}) };
   number(viewport.width, 'viewport.width', { min: 1, integer: true });
   number(viewport.height, 'viewport.height', { min: 1, integer: true });
@@ -271,10 +321,12 @@ export function resolveConfig(raw, options = {}) {
   }
   const profileDir = raw.profileDir ? path.resolve(configDir, raw.profileDir) : null;
 
+  const hide = selectorList(raw.hide, 'hide');
+
   const outDir = path.resolve(configDir, out ?? raw.outDir ?? 'screenshots');
   const frameRaw = raw.frame === false || raw.frame == null ? null : raw.frame === true ? {} : raw.frame;
   if (frameRaw != null && !isObject(frameRaw)) throw new ConfigError('"frame" must be an object (or true for the defaults).');
-  const frameCtx = { languages, themes, configDir };
+  const frameCtx = { languages, themes, configDir, defaultSize: forAppStore ? device : 'playPhone' };
   const frame = frameRaw ? resolveFrame(frameRaw, 'frame', frameCtx) : null;
   const framedOutDir = path.resolve(configDir, frameRaw?.outDir ?? `${outDir}-framed`);
   if (frameRaw?.outDir != null && typeof frameRaw.outDir !== 'string') throw new ConfigError('"frame.outDir" must be a folder path.');
@@ -287,6 +339,7 @@ export function resolveConfig(raw, options = {}) {
     const name = safeName(s.name, `shots[${i}].name`);
     if (seen.has(name)) throw new ConfigError(`Two shots are named "${name}". Names must be unique.`);
     seen.add(name);
+    warnings.push(...unknownKeys(s, SHOT_KEYS, `Shot "${name}"`));
     if (s.steps != null && !Array.isArray(s.steps)) throw new ConfigError(`Shot "${name}": "steps" must be a list.`);
     const steps = (s.steps ?? []).map((st, j) => step(st, `Shot "${name}" steps[${j}]`, languages));
     if (s.path != null && (typeof s.path !== 'string' || !s.path)) throw new ConfigError(`Shot "${name}": "path" must be a non-empty string like "/" or "/pricing".`);
@@ -321,6 +374,7 @@ export function resolveConfig(raw, options = {}) {
       waitForText,
       fullPage: s.fullPage === true,
       keepFocus: s.keepFocus === true,
+      hide: [...hide, ...selectorList(s.hide, `Shot "${name}" hide`)],
       caption,
       frame: shotFrame,
       capture: true,
@@ -338,10 +392,9 @@ export function resolveConfig(raw, options = {}) {
     } else shots = shots.filter((s) => only.includes(s.name));
   }
 
-  const warnings = [];
   const ratio = Math.max(size.width, size.height) / Math.min(size.width, size.height);
-  if (ratio > 2) warnings.push(`Aspect ratio is ${ratio.toFixed(2)}:1; Google Play wants the long side at most 2x the short side.`);
-  if (Math.min(size.width, size.height) < 320 || Math.max(size.width, size.height) > 3840) {
+  if (!forAppStore && ratio > 2) warnings.push(`Aspect ratio is ${ratio.toFixed(2)}:1; Google Play wants the long side at most 2x the short side.`);
+  if (!forAppStore && (Math.min(size.width, size.height) < 320 || Math.max(size.width, size.height) > 3840)) {
     warnings.push(`Size ${size.width}x${size.height} is outside Google Play's 320-3840 px range per side.`);
   }
 

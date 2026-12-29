@@ -131,6 +131,28 @@ async function runStep(page, step, { lang, timeout }) {
   }
 }
 
+/**
+ * Hide the elements matching `selectors` (cookie banners, dev badges) and show again whatever an earlier shot hid.
+ * Uses a constructed stylesheet: unlike a <style> element, a strict Content-Security-Policy doesn't block it.
+ */
+async function hideElements(page, selectors) {
+  const invalid = await page.evaluate((list) => {
+    const sheet = (window.__storeShotsHide ??= new CSSStyleSheet());
+    if (!document.adoptedStyleSheets.includes(sheet)) document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+    while (sheet.cssRules.length) sheet.deleteRule(0);
+    for (const selector of list) {
+      try {
+        document.querySelector(selector); // throws on an invalid selector
+        sheet.insertRule(`${selector} { display: none !important; }`);
+      } catch {
+        return selector;
+      }
+    }
+    return null;
+  }, selectors);
+  if (invalid != null) throw new Error(`"hide": "${invalid}" is not a valid CSS selector`);
+}
+
 const stepLabel = (step, i, lang) => {
   const by = step.action === 'scroll' && (step.x || step.y) ? ` by ${step.x},${step.y}px` : '';
   const detail = step.target ? ` ${describe(localTarget(step.target, lang))}${by}` : by ? by : step.key ? ` "${step.key}"` : step.selector ? ` "${step.selector}"` : step.text ? ` "${pick(step.text, lang)}"` : step.ms != null ? ` ${step.ms} ms` : '';
@@ -192,6 +214,7 @@ export async function capture(config, { log = () => {}, executablePath } = {}) {
       if (theme) await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: theme }]);
       await page.setViewport({ ...config.viewport, isMobile: config.mobile, hasTouch: config.mobile });
 
+      const usesHide = config.shots.some((s) => s.hide.length);
       let loaded = false;
       let framePage = null;
       for (const shot of config.shots) {
@@ -206,12 +229,17 @@ export async function capture(config, { log = () => {}, executablePath } = {}) {
               if (error.name === 'TimeoutError' && shot.waitUntil.startsWith('networkidle')) {
                 error.message += ` (the app may never go network-idle because it polls or keeps a socket open; try "waitUntil": "load" with "waitFor"/"waitForText")`;
               }
+              if (/net::ERR_(CONNECTION_REFUSED|NAME_NOT_RESOLVED|ADDRESS_UNREACHABLE)/.test(error.message)) {
+                error.message += `. Nothing is answering at ${new URL(url).origin}: start your app's web build first, or fix "baseUrl" (or use --base)`;
+              }
               throw error;
             }
             loaded = true;
             await afterFirstLoad();
           }
           await page.evaluate(() => document.fonts.ready);
+          // Before the steps, so a banner can't cover what they click; again before the screenshot, in case a step loaded a new page.
+          if (usesHide) await hideElements(page, shot.hide);
           for (const [i, step] of shot.steps.entries()) {
             where = `${url ?? 'continuing'}, ${stepLabel(step, i, lang)}`;
             await runStep(page, step, { lang, timeout: shot.timeoutMs });
@@ -226,6 +254,7 @@ export async function capture(config, { log = () => {}, executablePath } = {}) {
             log(`ran ${tag}/${shot.name} (not saved)`);
             continue;
           }
+          if (usesHide) await hideElements(page, shot.hide);
           // A field that was just typed into or clicked keeps a focus ring and caret; nobody wants those in a store image.
           if (!shot.keepFocus) await page.evaluate(() => document.activeElement?.blur?.());
           await sleep(shot.settleMs);
@@ -291,6 +320,7 @@ export function describePlan(config) {
       if (target) loaded = true;
       const url = target ? fillPlaceholders(target, { lang: run.lang, theme: run.theme }) : '(same page)';
       lines.push(`  ${shot.capture ? shot.name + '.png' : `${shot.name} (steps only)`}  ${url}`);
+      if (shot.hide.length) lines.push(`    hide: ${shot.hide.join(', ')}`);
       for (const [i, step] of shot.steps.entries()) lines.push(`    ${stepLabel(step, i, run.lang)}`);
       if (shot.capture && shot.frame) {
         const caption = shot.caption == null ? '' : ` "${pick(shot.caption, run.lang)}"`;
